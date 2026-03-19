@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sportanalitikai Elemző Eszköz</title>
+  <style>
+    :root{
+      --bg:#f4f7fb;
+      --card:#ffffff;
+      --text:#1f2937;
+      --muted:#6b7280;
+      --border:#dbe3ee;
+      --green:#16a34a;
+      --red:#dc2626;
+      --blue:#2563eb;
+      --blue-dark:#1d4ed8;
+      --shadow:0 8px 24px rgba(0,0,0,0.08);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Arial, Helvetica, sans-serif;
+      background:linear-gradient(180deg,#eef4ff 0%, var(--bg) 100%);
+      color:var(--text);
+    }
+    .wrap{
+      max-width:1200px;
+      margin:0 auto;
+      padding:20px;
+    }
+    .topbar{
+      display:grid;
+      grid-template-columns: 1fr auto auto;
+      gap:16px;
+      align-items:center;
+      margin-bottom:20px;
+    }
+    .panel{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:18px;
+    }
+    h1{
+      font-size:28px;
+      margin:0 0 8px;
+    }
+    .sub{
+      color:var(--muted);
+      font-size:14px;
+    }
+    .timer-box{
+      text-align:center;
+      min-width:180px;
+    }
+    .timer{
+      font-size:42px;
+      font-weight:700;
+      letter-spacing:1px;
+      margin-top:6px;
+    }
+    .controls{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+      justify-content:flex-end;
+    }
+    button{
+      border:none;
+      border-radius:12px;
+      padding:12px 16px;
+      font-size:14px;
+      font-weight:700;
+      cursor:pointer;
+      transition:transform .08s ease, opacity .2s ease;
+    }
+    button:active{ transform:scale(.98); }
+    .btn-blue{ background:var(--blue); color:white; }
+    .btn-blue:hover{ background:var(--blue-dark); }
+    .btn-outline{
+      background:white;
+      border:1px solid var(--border);
+      color:var(--text);
+    }
+    .athletes{
+      display:grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap:16px;
+      margin-bottom:20px;
+    }
+    .athlete-card h2{
+      margin:0 0 10px;
+      font-size:22px;
+    }
+    .task{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:12px;
+      margin-bottom:10px;
+      background:#fbfdff;
+    }
+    .task-title{
+      font-weight:700;
+      margin-bottom:10px;
+    }
+    .task-buttons{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+    }
+    .btn-success{ background:var(--green); color:#fff; }
+    .btn-error{ background:var(--red); color:#fff; }
+    .btn-neutral{ background:#64748b; color:#fff; }
+    .summary{
+      display:grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap:10px;
+      margin-top:14px;
+      font-size:14px;
+    }
+    .stat{
+      background:#f8fafc;
+      border:1px solid var(--border);
+      padding:10px;
+      border-radius:12px;
+    }
+    .event-section{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap:16px;
+    }
+    .event-list{
+      max-height:420px;
+      overflow:auto;
+      border:1px solid var(--border);
+      border-radius:14px;
+      background:white;
+    }
+    table{
+      width:100%;
+      border-collapse:collapse;
+      font-size:14px;
+    }
+    th, td{
+      padding:10px 12px;
+      border-bottom:1px solid #eef2f7;
+      text-align:left;
+      vertical-align:top;
+    }
+    th{
+      position:sticky;
+      top:0;
+      background:#f8fbff;
+      z-index:1;
+    }
+    .tag{
+      display:inline-block;
+      padding:4px 8px;
+      border-radius:999px;
+      font-size:12px;
+      font-weight:700;
+      color:white;
+    }
+    .tag.success{ background:var(--green); }
+    .tag.error{ background:var(--red); }
+    .tag.done{ background:#64748b; }
+    .small{
+      color:var(--muted);
+      font-size:12px;
+    }
+    .footer-note{
+      margin-top:12px;
+      color:var(--muted);
+      font-size:12px;
+    }
+    @media (max-width: 720px){
+      .topbar{
+        grid-template-columns:1fr;
+      }
+      .controls{
+        justify-content:flex-start;
+      }
+      .timer{
+        font-size:36px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="panel">
+        <h1>Torna sportanalitikai elemző</h1>
+        <div class="sub">5 perces gyakorlat · visszaszámláló stopper · 3 gyakorlat / sportoló · időpecsétes eseménylista. Mert nyilván az edzőnek még ezt is rendszereznie kell.</div>
+      </div>
+
+      <div class="panel timer-box">
+        <div class="sub">Hátralévő idő</div>
+        <div class="timer" id="timer">05:00</div>
+      </div>
+
+      <div class="panel controls">
+        <button class="btn-blue" id="startBtn">Indítás</button>
+        <button class="btn-outline" id="pauseBtn">Szünet</button>
+        <button class="btn-outline" id="resetBtn">Újraindítás</button>
+        <button class="btn-outline" id="exportBtn">CSV export</button>
+      </div>
+    </div>
+
+    <div class="athletes" id="athletes"></div>
+
+    <div class="panel event-section">
+      <div>
+        <h2>Eseménylista</h2>
+        <div class="small">Minden kattintás időpecséttel kerül ide. A „Kész” gomb a gyakorlat lezárását jelöli.</div>
+      </div>
+
+      <div class="event-list">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Időpecsét</th>
+              <th>Sportoló</th>
+              <th>Gyakorlat</th>
+              <th>Esemény</th>
+            </tr>
+          </thead>
+          <tbody id="eventTableBody"></tbody>
+        </table>
+      </div>
+      <div class="footer-note">Tipp: a CSV exportot meg tudjátok nyitni Excelben is. Az emberiség egyik ritka hasznos találmánya.</div>
+    </div>
+  </div>
+
+  <script>
+    const athletes = [
+      "G. Zara",
+      "Dorka",
+      "Leila",
+      "Nono",
+      "Tíria",
+      "Janka",
+      "Karola",
+      "Emma",
+      "Fanni",
+      "Zaràcska",
+      "Emili",
+      "Petra",
+      "Lizi"
+    ];
+
+    const exerciseNames = ["1. gyakorlat", "2. gyakorlat", "3. gyakorlat"];
+    const totalSecondsDefault = 5 * 60;
+
+    let totalSeconds = totalSecondsDefault;
+    let timerInterval = null;
+    let isRunning = false;
+    let eventCounter = 0;
+    const eventLog = [];
+
+    const timerEl = document.getElementById("timer");
+    const athletesEl = document.getElementById("athletes");
+    const eventTableBody = document.getElementById("eventTableBody");
+
+    function formatTime(seconds){
+      const min = String(Math.floor(seconds / 60)).padStart(2, "0");
+      const sec = String(seconds % 60).padStart(2, "0");
+      return `${min}:${sec}`;
+    }
+
+    function currentRemainingTime(){
+      return formatTime(totalSeconds);
+    }
+
+    function updateTimerDisplay(){
+      timerEl.textContent = formatTime(totalSeconds);
+    }
+
+    function startTimer(){
+      if (isRunning) return;
+      isRunning = true;
+      timerInterval = setInterval(() => {
+        if (totalSeconds > 0){
+          totalSeconds--;
+          updateTimerDisplay();
+        } else {
+          clearInterval(timerInterval);
+          isRunning = false;
+          alert("Lejárt az 5 perc.");
+        }
+      }, 1000);
+    }
+
+    function pauseTimer(){
+      clearInterval(timerInterval);
+      isRunning = false;
+    }
+
+    function resetTimer(){
+      pauseTimer();
+      totalSeconds = totalSecondsDefault;
+      updateTimerDisplay();
+    }
+
+    function createAthleteCards(){
+      athletesEl.innerHTML = "";
+      athletes.forEach(name => {
+        const card = document.createElement("div");
+        card.className = "panel athlete-card";
+
+        const title = document.createElement("h2");
+        title.textContent = name;
+        card.appendChild(title);
+
+        exerciseNames.forEach((exercise, index) => {
+          const task = document.createElement("div");
+          task.className = "task";
+
+          const taskTitle = document.createElement("div");
+          taskTitle.className = "task-title";
+          taskTitle.textContent = exercise;
+          task.appendChild(taskTitle);
+
+          const btnWrap = document.createElement("div");
+          btnWrap.className = "task-buttons";
+
+          const successBtn = document.createElement("button");
+          successBtn.className = "btn-success";
+          successBtn.textContent = "Sikerült";
+          successBtn.onclick = () => addEvent(name, exercise, "Sikerült", "success");
+
+          const errorBtn = document.createElement("button");
+          errorBtn.className = "btn-error";
+          errorBtn.textContent = "Hibás";
+          errorBtn.onclick = () => addEvent(name, exercise, "Hibás", "error");
+
+          const doneBtn = document.createElement("button");
+          doneBtn.className = "btn-neutral";
+          doneBtn.textContent = "Kész";
+          doneBtn.onclick = () => addEvent(name, exercise, "Kész", "done");
+
+          btnWrap.appendChild(successBtn);
+          btnWrap.appendChild(errorBtn);
+          btnWrap.appendChild(doneBtn);
+          task.appendChild(btnWrap);
+
+          task.appendChild(createSummary(name, index));
+          card.appendChild(task);
+        });
+
+        athletesEl.appendChild(card);
+      });
+    }
+
+    function createSummary(name, exerciseIndex){
+      const summary = document.createElement("div");
+      summary.className = "summary";
+      summary.innerHTML = `
+        <div class="stat">Sikerült: <strong id="${safeId(name)}-${exerciseIndex}-success">0</strong></div>
+        <div class="stat">Hibás: <strong id="${safeId(name)}-${exerciseIndex}-error">0</strong></div>
+        <div class="stat">Kész: <strong id="${safeId(name)}-${exerciseIndex}-done">0</strong></div>
+      `;
+      return summary;
+    }
+
+    function safeId(text){
+      return text
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-zA-Z0-9]/g, "_");
+    }
+
+    function incrementSummary(name, exercise, type){
+      const idx = exerciseNames.indexOf(exercise);
+      const id = `${safeId(name)}-${idx}-${type}`;
+      const el = document.getElementById(id);
+      if (el) el.textContent = String(Number(el.textContent) + 1);
+    }
+
+    function addEvent(athlete, exercise, label, type){
+      eventCounter++;
+      const event = {
+        index: eventCounter,
+        timestamp: new Date().toLocaleString("hu-HU"),
+        remainingTime: currentRemainingTime(),
+        athlete,
+        exercise,
+        label,
+        type
+      };
+      eventLog.unshift(event);
+      renderEvents();
+      incrementSummary(athlete, exercise, type);
+    }
+
+    function renderEvents(){
+      eventTableBody.innerHTML = "";
+      eventLog.forEach(ev => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${ev.index}</td>
+          <td>${ev.timestamp}<br><span class="small">Hátralévő idő: ${ev.remainingTime}</span></td>
+          <td>${ev.athlete}</td>
+          <td>${ev.exercise}</td>
+          <td><span class="tag ${ev.type}">${ev.label}</span></td>
+        `;
+        eventTableBody.appendChild(row);
+      });
+    }
+
+    function exportCSV(){
+      if (eventLog.length === 0){
+        alert("Nincs exportálható adat.");
+        return;
+      }
+
+      const rows = [
+        ["Sorszám","Időpecsét","Hátralévő idő","Sportoló","Gyakorlat","Esemény"]
+      ];
+
+      [...eventLog].reverse().forEach(ev => {
+        rows.push([ev.index, ev.timestamp, ev.remainingTime, ev.athlete, ev.exercise, ev.label]);
+      });
+
+      const csvContent = rows
+        .map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(";"))
+        .join("\\n");
+
+      const blob = new Blob(["\\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "sportanalitika_esemenylista.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById("startBtn").addEventListener("click", startTimer);
+    document.getElementById("pauseBtn").addEventListener("click", pauseTimer);
+    document.getElementById("resetBtn").addEventListener("click", resetTimer);
+    document.getElementById("exportBtn").addEventListener("click", exportCSV);
+
+    createAthleteCards();
+    updateTimerDisplay();
+  </script>
+</body>
+</html>
